@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Рацион — прототип</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f4f0e6;
+      --card: #fffdf8;
+      --ink: #1d2a22;
+      --muted: #68746b;
+      --line: #dcd7c9;
+      --accent: #2f6b4f;
+      --accent-dark: #21503a;
+      --soft: #e8f0e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    .wrap { width: min(1120px, calc(100% - 32px)); margin-inline: auto; }
+    .top {
+      padding: 42px 0 78px;
+      color: #f8f3e6;
+      background: linear-gradient(135deg, #173d2c, #2f644c);
+    }
+    .eyebrow {
+      margin: 0 0 6px;
+      font-size: .74rem;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .top .eyebrow { color: #c8dfcf; }
+    h1 {
+      margin: 10px 0 14px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -.02em;
+    }
+    .lead { max-width: 620px; margin: 0; color: #d9e7dc; font-size: 1.05rem; }
+    .layout {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+      margin-top: -40px;
+      padding-bottom: 40px;
+    }
+    .panel {
+      min-width: 0;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: 0 16px 40px -28px rgba(24, 44, 34, .45);
+    }
+    .form-panel { position: sticky; top: 18px; }
+    h2 {
+      margin: 0 0 18px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.55rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .field { margin-bottom: 16px; }
+    label, legend { font-size: .9rem; font-weight: 700; }
+    input[type="number"], select {
+      display: block;
+      width: 100%;
+      height: 46px;
+      margin-top: 6px;
+      padding: 10px 12px;
+      border: 1px solid #c9c7b9;
+      border-radius: 10px;
+      color: inherit;
+      background: #fff;
+      font: inherit;
+    }
+    input:focus-visible, select:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    fieldset { min-width: 0; margin: 0 0 18px; padding: 0; border: 0; }
+    legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      width: 100%;
+      margin-bottom: 8px;
+      padding: 0;
+    }
+    .hint, .footnote, .note, .meta { color: var(--muted); }
+    .hint { font-size: .82rem; font-weight: 400; }
+    .chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      font-size: .92rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: #9bb8a4; }
+    .chip input { flex: 0 0 auto; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+    .chip:has(input:checked) { border-color: #9bb8a4; background: #edf4ee; }
+    .primary {
+      width: 100%;
+      padding: 13px 16px;
+      border: 0;
+      border-radius: 11px;
+      color: #fff;
+      background: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .primary:hover { background: var(--accent-dark); }
+    .error {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border: 1px solid #f0c5bd;
+      border-radius: 10px;
+      color: #8f2d22;
+      background: #fbe9e5;
+      font-size: .9rem;
+    }
+    .footnote { margin: 14px 0 0; font-size: .8rem; line-height: 1.4; }
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .result-head h2 { margin-bottom: 4px; }
+    .meta { margin: 0; font-size: .92rem; }
+    .total {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #edf4ee;
+      text-align: right;
+      line-height: 1.2;
+    }
+    .total span {
+      display: block;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .total strong { font-size: 1.2rem; white-space: nowrap; }
+    .budget-box { margin-bottom: 10px; }
+    .budget-line {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin-bottom: 6px;
+      font-size: .86rem;
+      color: var(--muted);
+    }
+    .budget-line strong { color: var(--ink); }
+    .progress {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e5e2d6;
+    }
+    .progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+    .note { margin: 0 0 18px; font-size: .85rem; }
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .meal {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+    }
+    .meal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .slot {
+      padding: 4px 8px;
+      border-radius: 999px;
+      color: var(--accent-dark);
+      background: var(--soft);
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .price { font-size: .9rem; font-weight: 700; white-space: nowrap; }
+    .meal h3 {
+      margin: 0 0 2px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.17rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .per-day { margin: 0 0 12px; font-size: .8rem; color: var(--muted); }
+    .meal h4 {
+      margin: 0 0 4px;
+      font-size: .78rem;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .ingredients { margin-bottom: 10px; }
+    .ingredients p { margin: 0; font-size: .86rem; color: #3c463f; }
+    .steps ol { margin: 0; padding-left: 18px; font-size: .86rem; }
+    .steps li { margin-bottom: 5px; padding-left: 2px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .steps li::marker { color: var(--accent); font-weight: 700; }
+    .repeat-note {
+      margin: 14px 0 0;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+      font-size: .8rem;
+      color: var(--muted);
+    }
+    .empty { padding: 30px 8px; text-align: center; }
+    .empty h2 { margin-bottom: 8px; }
+    .empty p { max-width: 420px; margin: 0 auto; color: var(--muted); }
+    .footer { padding-bottom: 28px; font-size: .78rem; color: var(--muted); }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .form-panel { position: static; }
+    }
+    @media (max-width: 620px) {
+      .top { padding: 30px 0 64px; }
+      .panel { padding: 18px; }
+      .menu { grid-template-columns: 1fr; }
+      .result-head { flex-direction: column; }
+      .total { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="eyebrow">Прототип · без регистрации</p>
+      <h1>Рацион под ваш бюджет</h1>
+      <p class="lead">Укажите сумму, срок и приёмы пищи — прототип соберёт меню и покажет, как приготовить каждое блюдо.</p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <section class="panel form-panel" aria-labelledby="form-title">
+      <h2 id="form-title">Параметры</h2>
+      <form id="plan-form" novalidate>
+        <div class="field">
+          <label for="budget">Бюджет на весь срок, ₽</label>
+          <input id="budget" name="budget" type="number" inputmode="numeric" min="1" max="100000000" step="1" value="3000" required>
+        </div>
+
+        <div class="field">
+          <label for="period">Срок</label>
+          <select id="period" name="period">
+            <option value="day">День — 1 день</option>
+            <option value="week" selected>Неделя — 7 дней</option>
+            <option value="month">Месяц — 30 дней</option>
+          </select>
+        </div>
+
+        <fieldset>
+          <legend>Приёмы пищи <span id="meal-count" class="hint">выбрано: 3</span></legend>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="meal" value="breakfast" checked><span>Завтрак</span></label>
+            <label class="chip"><input type="checkbox" name="meal" value="snack"><span>Перекус</span></label>
+            <label class="chip"><input type="checkbox" name="meal" value="lunch" checked><span>Обед</span></label>
+            <label class="chip"><input type="checkbox" name="meal" value="dinner" checked><span>Ужин</span></label>
+          </div>
+          <p class="hint">Порядок: завтрак → перекус → обед → ужин.</p>
+        </fieldset>
+
+        <button class="primary" type="submit">Составить рацион</button>
+        <p id="error" class="error" role="alert" hidden></p>
+        <p class="footnote">Цены условные, база блюд небольшая — это нужно только для проверки логики.</p>
+      </form>
+    </section>
+
+    <section class="panel result-panel" aria-labelledby="result-title" aria-live="polite">
+      <div id="result"></div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">Прототип: один HTML-файл. Работает в браузере и как Telegram Mini App.</footer>
+
+  <script>
+    const DAYS = { day: 1, week: 7, month: 30 };
+    const PERIOD_TITLE = { day: 'день', week: 'неделю', month: 'месяц' };
+    const SLOT_ORDER = ['breakfast', 'snack', 'lunch', 'dinner'];
+    const SLOT_NAMES = {
+      breakfast: 'Завтрак',
+      snack: 'Перекус',
+      lunch: 'Обед',
+      dinner: 'Ужин'
+    };
+
+    const SLOTS = {
+      breakfast: [
+        {
+          name: 'Овсянка с бананом', cost: 50,
+          ingredients: ['овсяные хлопья — 60 г', 'молоко — 150 мл', 'банан — 1 шт.', 'соль — щепотка'],
+          steps: ['Доведите молоко с овсянкой до кипения.', 'Варите 5–7 минут на слабом огне, помешивая.', 'Добавьте нарезанный банан.']
+        },
+        {
+          name: 'Яичница с помидором и хлебом', cost: 85,
+          ingredients: ['яйца — 2 шт.', 'помидор — 1 шт.', 'хлеб — 2 ломтика', 'растительное масло — 1 ч. л.', 'соль'],
+          steps: ['Разогрейте масло на сковороде.', 'Обжарьте ломтики помидора 1–2 минуты.', 'Вбейте яйца, посолите и готовьте 3–4 минуты.', 'Подайте с хлебом.']
+        },
+        {
+          name: 'Творог со сметаной и вареньем', cost: 115,
+          ingredients: ['творог — 200 г', 'сметана — 2 ст. л.', 'варенье — 1 ст. л.'],
+          steps: ['Выложите творог в миску.', 'Добавьте сметану и варенье.', 'Перемешайте.']
+        },
+        {
+          name: 'Сырники со сметаной', cost: 160,
+          ingredients: ['творог — 200 г', 'яйцо — 1 шт.', 'мука — 2 ст. л.', 'сахар — 1 ст. л.', 'масло для жарки', 'сметана — 2 ст. л.'],
+          steps: ['Разомните творог с яйцом, сахаром и мукой.', 'Слепите 4 сырника.', 'Обжарьте по 3 минуты с каждой стороны.', 'Подайте со сметаной.']
+        }
+      ],
+      snack: [
+        {
+          name: 'Яблоко с орехами', cost: 70,
+          ingredients: ['яблоко — 1 шт.', 'грецкие орехи — 30 г'],
+          steps: ['Помойте и нарежьте яблоко.', 'Добавьте орехи.']
+        },
+        {
+          name: 'Банан с йогуртом', cost: 90,
+          ingredients: ['банан — 1 шт.', 'йогурт — 150 г'],
+          steps: ['Нарежьте банан.', 'Смешайте с йогуртом.']
+        },
+        {
+          name: 'Бутерброд с сыром и огурцом', cost: 105,
+          ingredients: ['хлеб — 2 ломтика', 'сыр — 40 г', 'огурец — 1/2 шт.'],
+          steps: ['Нарежьте сыр и огурец.', 'Выложите на хлеб.']
+        },
+        {
+          name: 'Тост с авокадо и яйцом', cost: 170,
+          ingredients: ['хлеб — 2 ломтика', 'авокадо — 1/2 шт.', 'яйцо — 1 шт.', 'соль'],
+          steps: ['Подсушите хлеб на сухой сковороде.', 'Разомните авокадо с солью.', 'Сварите яйцо 7 минут, очистите и нарежьте.', 'Выложите авокадо и яйцо на тосты.']
+        }
+      ],
+      lunch: [
+        {
+          name: 'Гречка с курицей и морковью', cost: 120,
+          ingredients: ['гречка — 80 г', 'куриное филе — 150 г', 'морковь — 1/2 шт.', 'лук — 1/2 шт.', 'масло — 1 ст. л.', 'соль'],
+          steps: ['Отварите гречку 15–20 минут.', 'Обжарьте нарезанную курицу 7–8 минут.', 'Добавьте овощи и тушите ещё 5 минут.', 'Смешайте с гречкой.']
+        },
+        {
+          name: 'Макароны с фаршем и томатом', cost: 150,
+          ingredients: ['макароны — 100 г', 'фарш — 150 г', 'лук — 1/2 шт.', 'томатная паста — 1 ст. л.', 'масло — 1 ст. л.', 'соль'],
+          steps: ['Отварите макароны по инструкции на упаковке.', 'Обжарьте лук, добавьте фарш и готовьте 10 минут.', 'Добавьте томатную пасту и 50 мл воды, тушите 5 минут.', 'Смешайте с макаронами.']
+        },
+        {
+          name: 'Борщ с хлебом и сметаной', cost: 190,
+          ingredients: ['свёкла — 1 шт.', 'картофель — 2 шт.', 'капуста — 150 г', 'морковь — 1/2 шт.', 'лук — 1/2 шт.', 'томатная паста — 1 ст. л.', 'вода — 1 л', 'сметана — 1 ст. л.', 'хлеб — 1 ломтик'],
+          steps: ['Нарежьте овощи.', 'Доведите воду до кипения, добавьте картофель и капусту и варите 10 минут.', 'Обжарьте лук, морковь и свёклу 7 минут, добавьте томатную пасту.', 'Отправьте зажарку в кастрюлю и варите ещё 10 минут.', 'Подайте со сметаной и хлебом.']
+        },
+        {
+          name: 'Плов с курицей', cost: 230,
+          ingredients: ['рис — 100 г', 'куриное филе — 150 г', 'морковь — 1/2 шт.', 'лук — 1/2 шт.', 'масло — 2 ст. л.', 'вода — 200 мл', 'соль'],
+          steps: ['Обжарьте курицу с луком и морковью 8 минут.', 'Всыпьте рис, добавьте воду и соль.', 'Готовьте под крышкой 20 минут на слабом огне.']
+        }
+      ],
+      dinner: [
+        {
+          name: 'Омлет с овощами и хлебом', cost: 140,
+          ingredients: ['яйца — 3 шт.', 'молоко — 50 мл', 'помидор — 1 шт.', 'болгарский перец — 1/2 шт.', 'масло — 1 ст. л.', 'хлеб — 1 ломтик', 'соль'],
+          steps: ['Взбейте яйца с молоком и солью.', 'Обжарьте нарезанные овощи 3 минуты.', 'Залейте яйцами и готовьте под крышкой 5 минут.', 'Подайте с хлебом.']
+        },
+        {
+          name: 'Картофельное пюре с котлетой', cost: 160,
+          ingredients: ['картофель — 300 г', 'молоко — 50 мл', 'сливочное масло — 10 г', 'фарш — 120 г', 'лук — 1/2 шт.', 'соль'],
+          steps: ['Отварите картофель 20 минут, разомните с молоком и маслом.', 'Смешайте фарш с нарезанным луком и солью, сформируйте котлету.', 'Обжарьте котлету по 5 минут с каждой стороны.', 'Подайте с пюре.']
+        },
+        {
+          name: 'Рыба с рисом и овощами', cost: 200,
+          ingredients: ['рис — 80 г', 'филе минтая — 150 г', 'морковь — 1/2 шт.', 'лук — 1/2 шт.', 'масло — 1 ст. л.', 'соль'],
+          steps: ['Отварите рис до готовности.', 'Обжарьте рыбу с овощами 10–12 минут.', 'Подайте вместе.']
+        },
+        {
+          name: 'Лосось с рисом и овощами', cost: 420,
+          ingredients: ['лосось — 180 г', 'рис — 80 г', 'овощная смесь — 150 г', 'масло — 1 ст. л.', 'лимон — 1 долька', 'соль'],
+          steps: ['Отварите рис.', 'Обжарьте лосось по 3–4 минуты с каждой стороны.', 'Обжарьте овощную смесь 5 минут.', 'Подайте с долькой лимона.']
+        }
+      ]
+    };
+
+    const rub = new Intl.NumberFormat('ru-RU', {
+      style: 'currency',
+      currency: 'RUB',
+      maximumFractionDigits: 0
+    });
+
+    const form = document.getElementById('plan-form');
+    const result = document.getElementById('result');
+    const errorBox = document.getElementById('error');
+    const mealCount = document.getElementById('meal-count');
+
+    function dayWord(n) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return 'день';
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'дня';
+      return 'дней';
+    }
+
+    function mealWord(n) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return 'приём пищи';
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'приёма пищи';
+      return 'приёмов пищи';
+    }
+
+    function updateMealCount() {
+      const count = form.querySelectorAll('input[name="meal"]:checked').length;
+      mealCount.textContent = 'выбрано: ' + count;
+    }
+
+    function showEmpty(title, text) {
+      result.innerHTML =
+        '<div class="empty">' +
+          '<h2 id="result-title">' + title + '</h2>' +
+          '<p>' + text + '</p>' +
+        '</div>';
+    }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.hidden = false;
+      showEmpty('Рацион не составлен', 'Проверьте сообщение в форме.');
+    }
+
+    function mealCard(item, slotIndex, days, showPerDay) {
+      const recipe = item.recipe;
+      return (
+        '<article class="meal">' +
+          '<div class="meal-head">' +
+            '<span class="slot">' + SLOT_NAMES[item.slot] + '</span>' +
+            '<span class="price">' + rub.format(recipe.cost * days) + '</span>' +
+          '</div>' +
+          '<h3>' + recipe.name + '</h3>' +
+          (showPerDay ? '<p class="per-day">' + rub.format(recipe.cost) + ' в день</p>' : '') +
+          '<div class="ingredients">' +
+            '<h4>Продукты на 1 порцию</h4>' +
+            '<p>' + recipe.ingredients.join(' · ') + '</p>' +
+          '</div>' +
+          '<div class="steps">' +
+            '<h4>Приготовление</h4>' +
+            '<ol>' + recipe.steps.map(function (step) { return '<li>' + step + '</li>'; }).join('') + '</ol>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function render() {
+      errorBox.hidden = true;
+      errorBox.textContent = '';
+
+      const rawBudget = document.getElementById('budget').value.trim();
+      const budget = Number(rawBudget);
+      const period = document.getElementById('period').value;
+      const days = DAYS[period];
+      const activeSlots = SLOT_ORDER.filter(function (id) {
+        return form.querySelector('input[name="meal"][value="' + id + '"]').checked;
+      });
+
+      if (!rawBudget || !Number.isFinite(budget) || budget < 1) {
+        showError('Введите бюджет больше нуля.');
+        return;
+      }
+      if (activeSlots.length === 0) {
+        showError('Выберите хотя бы один приём пищи.');
+        return;
+      }
+
+      let combos = [{ cost: 0, items: [] }];
+      activeSlots.forEach(function (slotId) {
+        const next = [];
+        combos.forEach(function (combo) {
+          SLOTS[slotId].forEach(function (recipe) {
+            next.push({
+              cost: combo.cost + recipe.cost,
+              items: combo.items.concat([{ slot: slotId, recipe: recipe }])
+            });
+          });
+        });
+        combos = next;
+      });
+
+      const affordable = combos.filter(function (combo) {
+        return combo.cost * days <= budget;
+      });
+
+      if (affordable.length === 0) {
+        const minimum = Math.min.apply(null, combos.map(function (combo) { return combo.cost; })) * days;
+        showError(
+          'Недостаточно бюджета: минимальный набор на выбранный срок стоит ' +
+          rub.format(minimum) + '. Увеличьте бюджет или уберите часть приёмов пищи.'
+        );
+        return;
+      }
+
+      const best = affordable.reduce(function (a, b) {
+        return b.cost > a.cost ? b : a;
+      });
+      const dailyCost = best.cost;
+      const maxDailyCost = Math.max.apply(null, combos.map(function (combo) { return combo.cost; }));
+      const total = dailyCost * days;
+      const left = budget - total;
+      const percent = Math.min(100, Math.round(total / budget * 100));
+      const showPerDay = days > 1;
+
+      let note;
+      if (left === 0) {
+        note = 'Бюджет использован полностью.';
+      } else if (dailyCost === maxDailyCost) {
+        note = 'Остаток ' + rub.format(left) + ': в прототипе закончились более дорогие блюда.';
+      } else {
+        note = 'Остаток ' + rub.format(left) + ': меню укладывается в бюджет.';
+      }
+
+      result.innerHTML =
+        '<div class="result-head">' +
+          '<div>' +
+            '<p class="eyebrow">План питания</p>' +
+            '<h2 id="result-title">Рацион на ' + PERIOD_TITLE[period] + '</h2>' +
+            '<p class="meta">' + days + ' ' + dayWord(days) + ' · ' + activeSlots.length + ' ' + mealWord(activeSlots.length) + '</p>' +
+          '</div>' +
+          '<div class="total"><span>Итого</span><strong>' + rub.format(total) + '</strong></div>' +
+        '</div>' +
+        '<div class="budget-box">' +
+          '<div class="budget-line">' +
+            '<span>Бюджет: <strong>' + rub.format(budget) + '</strong></span>' +
+            '<span>Остаток: <strong>' + rub.format(left) + '</strong></span>' +
+          '</div>' +
+          '<div class="progress" role="progressbar" aria-label="Использовано бюджета" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '">' +
+            '<span style="width:' + percent + '%"></span>' +
+          '</div>' +
+        '</div>' +
+        '<p class="note">' + note + '</p>' +
+        '<div class="menu">' +
+          best.items.map(function (item, index) {
+            return mealCard(item, index, days, showPerDay);
+          }).join('') +
+        '</div>' +
+        '<p class="repeat-note">' +
+          (days > 1
+            ? 'Это меню рассчитано на 1 день и повторяется ' + days + ' ' + dayWord(days) + '. Цены в карточках — на весь срок.'
+            : 'Цены в карточках — за день.') +
+        '</p>';
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      render();
+    });
+
+    form.addEventListener('change', function (event) {
+      if (event.target.name === 'meal') updateMealCount();
+    });
+
+    render();
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+    }
+  </script>
+</body>
+</html>
