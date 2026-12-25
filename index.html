@@ -629,11 +629,15 @@
           return;
         }
         try { localStorage.setItem('apiUrl', base); } catch (_) {}
-        const initData = window.Telegram && window.Telegram.WebApp
-          ? window.Telegram.WebApp.initData
-          : '';
+        const webApp = window.Telegram && window.Telegram.WebApp;
+        let initData = webApp ? webApp.initData : '';
         if (!initData) {
-          result.textContent = 'Откройте страницу из Telegram — в обычном браузере initData недоступен.';
+          try {
+            initData = new URLSearchParams(location.hash.replace(/^#/, '')).get('tgWebAppData') || '';
+          } catch (_) {}
+        }
+        if (!initData) {
+          result.textContent = 'Нет данных Telegram. SDK: ' + (webApp ? 'загружен' : 'не загружен') + '; параметры запуска Telegram: ' + (location.hash ? 'есть' : 'нет') + '. Закройте окно и откройте приложение заново через кнопку запуска Mini App.';
           return;
         }
         button.disabled = true;
